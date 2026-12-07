@@ -8,9 +8,13 @@
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="16dp" android:layout_marginBottom="24dp"
         android:text="选择难度开始游戏" android:textColor="#CFDFF4" android:textSize="18sp" />
+    <EditText android:id="@+id/player_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="玩家姓名（可选）" android:singleLine="true" android:inputType="textPersonName"
+        android:maxLength="20" android:textColor="#FFFFFF" android:textColorHint="#AABBD0" />
     <Button android:id="@+id/easy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="简单" />
     <Button android:id="@+id/normal_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="普通" />
     <Button android:id="@+id/hard_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="困难" />
     <Switch android:id="@+id/music_switch" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="24dp" android:text="音乐与音效" android:textColor="#FFFFFF" android:checked="true" />
+    <Button android:id="@+id/rank_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="本地排行榜" />
 </LinearLayout>

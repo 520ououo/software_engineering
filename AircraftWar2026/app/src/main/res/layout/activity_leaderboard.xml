@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:fitsSystemWindows="true"
+    android:background="#101C30">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="本地排行榜" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold"
+        android:gravity="center" android:padding="12dp" />
+    <TextView android:id="@+id/empty_text" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="暂无成绩，开始游戏后即可上榜" android:textColor="#CFDFF4" android:gravity="center" android:padding="24dp" />
+    <ListView android:id="@+id/rank_list" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:divider="#40516B" android:dividerHeight="1dp" />
+    <Button android:id="@+id/back_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="返回" />
+</LinearLayout>
