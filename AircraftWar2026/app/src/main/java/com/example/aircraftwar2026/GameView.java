@@ -9,12 +9,18 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.view.MotionEvent;
+import java.util.Random;
 
 /** 在独立绘制线程中显示游戏画面。 */
 public class GameView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
     private final Bitmap background;
     private final Bitmap hero;
+    private final Bitmap mob, elite, heroBullet, enemyBullet;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Object stateLock = new Object();
+    private GameState game = new GameState(new Random());
     private volatile boolean running;
     private Thread thread;
     private float scroll;
@@ -25,6 +31,13 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         options.inScaled = false;
         background = BitmapFactory.decodeResource(getResources(), R.drawable.bg, options);
         hero = BitmapFactory.decodeResource(getResources(), R.drawable.hero, options);
+        mob = BitmapFactory.decodeResource(getResources(), R.drawable.mob, options);
+        elite = BitmapFactory.decodeResource(getResources(), R.drawable.elite, options);
+        heroBullet = BitmapFactory.decodeResource(getResources(), R.drawable.bullet_hero, options);
+        enemyBullet = BitmapFactory.decodeResource(getResources(), R.drawable.bullet_enemy, options);
+        textPaint.setColor(Color.WHITE);
+        textPaint.setTextSize(25);
+        textPaint.setShadowLayer(3, 1, 1, Color.BLACK);
         getHolder().addCallback(this);
     }
 
@@ -68,13 +81,47 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private void drawFrame(Canvas canvas, float dt) {
         float width = canvas.getWidth(), height = canvas.getHeight();
         if (width <= 0 || height <= 0) return;
+        canvas.save();
+        canvas.scale(width / GameState.WIDTH, height / GameState.HEIGHT);
+        width = GameState.WIDTH; height = GameState.HEIGHT;
         scroll = (scroll + height * 0.04f * dt) % height;
         canvas.drawColor(Color.BLACK);
         canvas.drawBitmap(background, null, new RectF(0, scroll - height, width, scroll), paint);
         canvas.drawBitmap(background, null, new RectF(0, scroll, width, scroll + height), paint);
-        float heroWidth = width * 0.18f;
-        float heroHeight = heroWidth * hero.getHeight() / hero.getWidth();
-        float left = (width - heroWidth) / 2f, top = height * 0.92f - heroHeight;
-        canvas.drawBitmap(hero, null, new RectF(left, top, left + heroWidth, top + heroHeight), paint);
+        synchronized (stateLock) {
+            game.update(dt);
+            for (GameState.Enemy e : game.enemies) drawSprite(canvas, e.elite ? elite : mob, e.x, e.y, GameState.ENEMY_W, GameState.ENEMY_H);
+            for (GameState.Bullet b : game.bullets) drawSprite(canvas, b.friendly ? heroBullet : enemyBullet, b.x, b.y, GameState.BULLET_W, GameState.BULLET_H);
+            if (!game.gameOver) drawSprite(canvas, hero, game.heroX, game.heroY, GameState.HERO_W, GameState.HERO_H);
+            canvas.drawText("SCORE: " + game.score, 12, 32, textPaint);
+            canvas.drawText("LIFE: " + game.hp, 12, 62, textPaint);
+            if (game.gameOver) {
+                textPaint.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText("GAME OVER", width / 2, height / 2, textPaint);
+                canvas.drawText("Tap to restart", width / 2, height / 2 + 40, textPaint);
+                textPaint.setTextAlign(Paint.Align.LEFT);
+            }
+        }
+        canvas.restore();
     }
+
+    private void drawSprite(Canvas canvas, Bitmap bitmap, float x, float y, float width, float height) {
+        canvas.drawBitmap(bitmap, null, new RectF(x - width / 2, y - height / 2, x + width / 2, y + height / 2), paint);
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+            synchronized (stateLock) {
+                if (game.gameOver && action == MotionEvent.ACTION_DOWN) game = new GameState(new Random());
+                else if (!game.gameOver && getWidth() > 0 && getHeight() > 0)
+                    game.moveHero(event.getX() * GameState.WIDTH / getWidth(), event.getY() * GameState.HEIGHT / getHeight());
+            }
+            if (action == MotionEvent.ACTION_DOWN) performClick();
+            return true;
+        }
+        return action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
+    }
+
+    @Override public boolean performClick() { super.performClick(); return true; }
 }
