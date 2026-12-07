@@ -1,0 +1,41 @@
+package com.example.aircraftwar2026;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+public class GameActivity extends AppCompatActivity {
+    private GameAudio audio;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        String difficulty = getIntent().getStringExtra("difficulty");
+        audio = new GameAudio(getApplicationContext(), getIntent().getBooleanExtra("music", true));
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        root.addView(new GameView(this, difficulty, audio, score -> {
+            if (!isFinishing() && !isDestroyed()) {
+                Toast.makeText(this, "游戏结束，得分：" + score, Toast.LENGTH_LONG).show();
+                audio.gameOver();
+                handler.postDelayed(this::finish, 1200);
+            }
+        }));
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return windowInsets;
+        });
+        setContentView(root);
+    }
+    @Override protected void onResume() { super.onResume(); audio.resume(); }
+    @Override protected void onPause() { audio.pause(); super.onPause(); }
+    @Override protected void onDestroy() { handler.removeCallbacksAndMessages(null); audio.release(); super.onDestroy(); }
+}
