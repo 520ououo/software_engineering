@@ -23,6 +23,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Object stateLock = new Object();
     interface GameOverListener { void onGameOver(int score); }
+    interface ScoreListener { void onScore(int score); }
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final GameAudio audio;
     private final GameOverListener listener;
@@ -30,6 +31,16 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private volatile boolean running;
     private Thread thread;
     private float scroll;
+    private volatile boolean matchStarted = true;
+    private volatile int opponentScore;
+    private boolean online;
+    private int lastScore;
+    private ScoreListener scoreListener;
+
+    void configureMatch(ScoreListener listener) { online = true; matchStarted = false; scoreListener = listener; }
+    void startMatch() { matchStarted = true; }
+    void stopMatch() { matchStarted = false; }
+    void setOpponentScore(int score) { opponentScore = score; }
 
     public GameView(Context context, String difficulty, GameAudio audio, GameOverListener listener) {
         super(context);
@@ -101,7 +112,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         canvas.drawBitmap(background, null, new RectF(0, scroll - height, width, scroll), paint);
         canvas.drawBitmap(background, null, new RectF(0, scroll, width, scroll + height), paint);
         synchronized (stateLock) {
-            game.update(dt);
+            if (matchStarted) game.update(dt);
+            if (online && lastScore != game.score) { lastScore = game.score; int score = game.score; handler.post(() -> scoreListener.onScore(score)); }
             if (game.hitEvent) { game.hitEvent = false; handler.post(audio::hit); }
             if (game.supplyEvent) { game.supplyEvent = false; handler.post(audio::supply); }
             if (game.bossChanged) { game.bossChanged = false; boolean active = game.bossActive; handler.post(() -> audio.setBoss(active)); }
@@ -112,6 +124,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             if (!game.gameOver) drawSprite(canvas, hero, game.heroX, game.heroY, GameState.HERO_W, GameState.HERO_H);
             canvas.drawText("SCORE: " + game.score, 12, 32, textPaint);
             canvas.drawText("LIFE: " + game.hp, 12, 62, textPaint);
+            if (online) canvas.drawText("RIVAL: " + opponentScore, 12, 92, textPaint);
+            if (online && !matchStarted) canvas.drawText("Waiting for opponent...", 60, height / 2, textPaint);
             if (game.gameOver) {
                 textPaint.setTextAlign(Paint.Align.CENTER);
                 canvas.drawText("GAME OVER", width / 2, height / 2, textPaint);

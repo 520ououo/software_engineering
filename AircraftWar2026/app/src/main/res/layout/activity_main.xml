@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true"
+    android:background="#101C30" android:fitsSystemWindows="true">
+<LinearLayout
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center" android:padding="32dp"
-    android:background="#101C30" android:fitsSystemWindows="true">
+    android:background="#101C30">
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="飞机大战" android:textColor="#FFFFFF" android:textSize="36sp" android:textStyle="bold" />
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -17,4 +20,10 @@
     <Switch android:id="@+id/music_switch" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="24dp" android:text="音乐与音效" android:textColor="#FFFFFF" android:checked="true" />
     <Button android:id="@+id/rank_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="本地排行榜" />
+    <EditText android:id="@+id/server_host" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="服务器 IP（模拟器填 10.0.2.2）" android:singleLine="true" android:inputType="textUri"
+        android:textColor="#FFFFFF" android:textColorHint="#AABBD0" />
+    <Button android:id="@+id/online_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="联机对战（普通难度）" />
+    <Button android:id="@+id/cloud_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="云排行榜" />
 </LinearLayout>
+</ScrollView>
