@@ -1,3 +1,11 @@
+/*
+ * GameActivity：协调一局游戏
+ * ├─ onCreate()：接收参数，创建 GameAudio 和 GameView
+ * │  ├─ 游戏结束：保存本地成绩；单机进入排行榜
+ * │  └─ 联机模式：建立 MatchClient，结束时发送成绩并上传云榜
+ * ├─ onMatchMessage()：处理开始、对手分数、结算与断线
+ * └─ 生命周期回调：暂停/恢复音频，销毁时关闭连接并释放资源
+ */
 package com.example.aircraftwar2026;
 
 import android.graphics.Color;
@@ -15,6 +23,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+/**
+ * 游戏页面的协调者：组装 GameView 与 GameAudio，并接收游戏结束回调。
+ * 单机结束后写入 ScoreDatabase 并打开本地榜；联机还通过 MatchClient
+ * 通知服务端并调用 CloudRanks 上传成绩，最终在主线程展示对战结果。
+ */
 public class GameActivity extends AppCompatActivity {
     private GameAudio audio;
     private MatchClient match;
@@ -34,6 +47,7 @@ public class GameActivity extends AppCompatActivity {
         audio = new GameAudio(getApplicationContext(), getIntent().getBooleanExtra("music", true));
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
+        // 游戏结束回调在主线程执行：先存本地成绩，再按单机或联机分流。
         gameView = new GameView(this, difficulty, audio, score -> {
             if (!isFinishing() && !isDestroyed()) {
                 try (ScoreDatabase database = new ScoreDatabase(this)) {
@@ -48,10 +62,13 @@ public class GameActivity extends AppCompatActivity {
                     CloudRanks.upload(serverHost, resultName, score);
                     Toast.makeText(this, "等待对手结束", Toast.LENGTH_LONG).show();
                 } else handler.postDelayed(() -> {
-                    startActivity(new Intent(this, LeaderboardActivity.class)); finish();
+                    Intent intent = new Intent(this, LeaderboardActivity.class);
+                    intent.putExtra("difficulty", resultDifficulty);
+                    startActivity(intent); finish();
                 }, 1200);
             }
         });
+        // 联机先等待服务端 START；分数变化时通过 MatchClient 发送。
         if (serverHost != null) {
             match = new MatchClient(this::onMatchMessage);
             gameView.configureMatch(score -> match.send("SCORE " + score));
@@ -65,6 +82,7 @@ public class GameActivity extends AppCompatActivity {
         });
         setContentView(root);
     }
+    // 服务端消息经 MatchClient 切回主线程，在这里更新画面和结果对话框。
     private void onMatchMessage(String message) {
         if (isFinishing() || isDestroyed()) return;
         String[] p = message.split(" ");

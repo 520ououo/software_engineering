@@ -1,3 +1,9 @@
+/*
+ * app 模块构建配置
+ * ├─ plugins：应用 Android 插件
+ * ├─ android：配置包名、SDK、版本、构建类型和 Java 版本
+ * └─ dependencies：配置运行库、单元测试和设备测试依赖
+ */
 plugins {
     alias(libs.plugins.android.application)
 }

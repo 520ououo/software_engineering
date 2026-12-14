@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  排行榜单行布局
+  ├─ score_details：显示排名、姓名、分数和时间
+  └─ delete_score：由 ScoreAdapter 绑定删除操作
+-->
+
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="8dp">

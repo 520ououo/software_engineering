@@ -1,3 +1,8 @@
+<!--
+  日间主题资源
+  ├─ Base.Theme：继承 Material3 无操作栏主题
+  └─ Theme：供应用清单引用
+-->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.AircraftWar2026" parent="Theme.Material3.DayNight.NoActionBar">

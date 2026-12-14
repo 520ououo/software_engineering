@@ -1,3 +1,9 @@
+/*
+ * CloudRanks：云排行榜请求
+ * ├─ upload()：联机结束后异步上传姓名和分数
+ * ├─ fetch()：请求云榜并将结果交还开始页面
+ * └─ request()：后台处理 HTTP POST/GET、解析响应和回调
+ */
 package com.example.aircraftwar2026;
 
 import android.os.Handler;
@@ -7,10 +13,15 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * 云排行榜 HTTP 客户端：联机结束时异步上传，开始页面异步查询。
+ * 与 GameServer 的 /api/ranks 协议配套；请求在工作线程，查询结果回主线程。
+ */
 final class CloudRanks {
     interface Callback { void done(String result, boolean success); }
     static void upload(String host, String name, int score) { request(host, name, score, null); }
     static void fetch(String host, Callback callback) { request(host, null, 0, callback); }
+    // POST 上传表单，GET 将服务端的 Base64 姓名和分数解码为展示文本。
     private static void request(String host, String name, int score, Callback callback) {
         new Thread(() -> {
             String text; boolean ok = false;

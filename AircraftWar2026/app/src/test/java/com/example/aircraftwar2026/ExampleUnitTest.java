@@ -1,3 +1,7 @@
+/*
+ * ExampleUnitTest：Android Studio 生成的本地测试示例
+ * └─ addition_isCorrect()：验证简单的 JUnit 断言
+ */
 package com.example.aircraftwar2026;
 
 import org.junit.Test;

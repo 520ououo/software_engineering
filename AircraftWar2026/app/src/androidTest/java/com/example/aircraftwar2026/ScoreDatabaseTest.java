@@ -1,3 +1,7 @@
+/*
+ * ScoreDatabaseTest：设备上的 SQLite 测试
+ * └─ savesSortsDeletesAndPersists()：独立测试库中验证保存、排序、删除和重开读取
+ */
 package com.example.aircraftwar2026;
 
 import static org.junit.Assert.*;

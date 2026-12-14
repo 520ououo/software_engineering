@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  开始页面布局
+  ├─ 姓名、难度、声音：由 MainActivity 读取并处理
+  └─ 本地榜、服务器地址、联机与云榜：连接存储和网络入口
+-->
+
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true"
     android:background="#101C30" android:fitsSystemWindows="true">

@@ -1,3 +1,9 @@
+/*
+ * 项目设置
+ * ├─ pluginManagement：声明插件仓库
+ * ├─ dependencyResolutionManagement：声明依赖仓库
+ * └─ rootProject / include：命名项目并引入 app 模块
+ */
 pluginManagement {
     repositories {
         google {

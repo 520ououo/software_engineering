@@ -1,3 +1,11 @@
+/*
+ * MainActivity：开始页面
+ * ├─ onCreate()：加载布局、恢复姓名和服务器地址
+ * │  ├─ 难度按钮：进入单机游戏
+ * │  ├─ 本地排行榜按钮：打开 LeaderboardActivity
+ * │  └─ 联机/云榜按钮：使用服务器地址发起操作
+ * └─ startGame()：整理姓名、难度、声音和地址，启动 GameActivity
+ */
 package com.example.aircraftwar2026;
 import android.content.Intent;
 import android.os.Bundle;
@@ -5,6 +13,11 @@ import android.widget.Switch;
 import android.widget.EditText;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
+/**
+ * 开始页面：收集玩家姓名、难度、声音开关和服务器地址。
+ * 单机与联机都通过 Intent 进入 GameActivity；本地榜交给
+ * LeaderboardActivity，云榜由 CloudRanks 请求独立服务端。
+ */
 public class MainActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

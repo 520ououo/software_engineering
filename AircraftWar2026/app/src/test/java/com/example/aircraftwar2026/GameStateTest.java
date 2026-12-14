@@ -1,3 +1,9 @@
+/*
+ * GameStateTest：本地游戏逻辑测试
+ * ├─ bulletDestroysEnemyOnceAndScores()：击毁、计分与清理
+ * ├─ eliteNeedsTwoHitsAndCollisionDoesNotDependOnBullets()：精英机血量与飞机碰撞
+ * └─ clampsHeroAndRemovesOffscreenObjects()：移动边界和出界清理
+ */
 package com.example.aircraftwar2026;
 
 import static org.junit.Assert.*;

@@ -1,3 +1,10 @@
+/*
+ * GameServer：独立局域网服务端
+ * ├─ main()：启动 HTTP 云榜与 TCP 监听，连接两人组成房间
+ * ├─ Room.message()/disconnect()：转发分数、双方结束后结算及断线通知
+ * ├─ Peer.run()/send()：逐行接收与发送每位玩家的 TCP 消息
+ * └─ ranks()：接收成绩上传、读写 ranks.tsv 并返回排序结果
+ */
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.*;
@@ -7,7 +14,10 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** LAN teaching server: TCP matchmaking on 8888 and HTTP ranks on 8080. */
+/**
+ * 独立局域网服务端：TCP 8888 负责双人配对和分数同步，HTTP 8080 负责云榜。
+ * 对应 Android 端 MatchClient 和 CloudRanks；两条通信链路和本地 SQLite 分开。
+ */
 public class GameServer {
     private static final ExecutorService workers = Executors.newCachedThreadPool();
     private static final Object matchmaking = new Object();
@@ -15,6 +25,7 @@ public class GameServer {
     private static final Path rankFile = Paths.get("ranks.tsv");
     private static Peer waiting;
 
+    // 同时启动 HTTP 榜单和 TCP 监听；每两名连接组成一个房间。
     public static void main(String[] args) throws Exception {
         HttpServer http = HttpServer.create(new InetSocketAddress(8080), 0);
         http.createContext("/api/ranks", GameServer::ranks);
@@ -35,6 +46,7 @@ public class GameServer {
             }
         }
     }
+    // 房间串行处理双方分数和死亡状态，双方结束后分别返回己方/对方分数。
     private static final class Room {
         final Peer a,b; int scoreA, scoreB; boolean deadA, deadB, closed;
         Room(Peer a, Peer b) { this.a=a; this.b=b; }
@@ -61,6 +73,7 @@ public class GameServer {
             if (!closed) { closed=true; (from == a ? b : a).send("DISCONNECTED"); }
         }
     }
+    // 每个连接独立读取按行分帧的消息，断线时通知房间或移出等待队列。
     private static final class Peer implements Runnable {
         final Socket socket; final BufferedReader input; final PrintWriter output;
         volatile Room room;
@@ -80,6 +93,7 @@ public class GameServer {
             }
         }
     }
+    // 云榜使用 HTTP 表单上传、文本查询，成绩存到服务端工作目录 ranks.tsv。
     private static void ranks(HttpExchange exchange) throws IOException {
         int status=200; String response;
         try {

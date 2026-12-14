@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地排行榜布局
+  ├─ 标题、空榜提示与 ListView：由 LeaderboardActivity 填充
+  └─ 返回按钮：关闭排行榜页面
+-->
+
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="16dp" android:fitsSystemWindows="true"
@@ -6,6 +12,8 @@
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="本地排行榜" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold"
         android:gravity="center" android:padding="12dp" />
+    <Spinner android:id="@+id/difficulty_filter" android:layout_width="match_parent" android:layout_height="wrap_content" android:backgroundTint="#FFFFFF" />
+    <Button android:id="@+id/clear_scores" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="清空当前难度记录" />
     <TextView android:id="@+id/empty_text" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="暂无成绩，开始游戏后即可上榜" android:textColor="#CFDFF4" android:gravity="center" android:padding="24dp" />
     <ListView android:id="@+id/rank_list" android:layout_width="match_parent" android:layout_height="0dp"

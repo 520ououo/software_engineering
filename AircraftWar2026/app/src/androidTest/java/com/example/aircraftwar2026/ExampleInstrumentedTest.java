@@ -1,3 +1,7 @@
+/*
+ * ExampleInstrumentedTest：Android Studio 生成的设备测试示例
+ * └─ useAppContext()：验证被测应用的包名
+ */
 package com.example.aircraftwar2026;
 
 import android.content.Context;

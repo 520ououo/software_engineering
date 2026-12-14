@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  应用清单
+  ├─ uses-permission：允许网络通信
+  └─ application：配置应用资源和三个 Activity，MainActivity 为启动入口
+-->
+
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 

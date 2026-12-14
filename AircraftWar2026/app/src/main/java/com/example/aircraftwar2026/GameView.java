@@ -1,3 +1,11 @@
+/*
+ * GameView：游戏画面和输入
+ * ├─ 构造函数：加载位图、创建 GameState、注册 Surface 回调
+ * ├─ configureMatch()/startMatch()/stopMatch()：控制联机状态
+ * ├─ surfaceCreated()/surfaceDestroyed()：启动并停止绘制线程
+ * ├─ run() → drawFrame()：更新状态、分发事件、绘制背景和实体
+ * └─ onTouchEvent()：换算屏幕坐标并移动英雄机
+ */
 package com.example.aircraftwar2026;
 
 import android.content.Context;
@@ -14,11 +22,16 @@ import android.os.Handler;
 import android.os.Looper;
 import java.util.Random;
 
-/** 在独立绘制线程中显示游戏画面。 */
+/**
+ * 游戏画面与输入模块：在 SurfaceView 绘制线程中推进 GameState 并绘制资源。
+ * 触屏坐标换算到逻辑坐标；状态事件经主线程 Handler 交给 GameActivity、
+ * GameAudio 和分数回调。联机等待期间不推进游戏，对手分数由 Activity 更新。
+ */
 public class GameView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
     private final Bitmap background;
     private final Bitmap hero;
-    private final Bitmap mob, elite, boss, supply, heroBullet, enemyBullet;
+    private final Bitmap mob, elite, elitePlus, elitePro, boss, heroBullet, enemyBullet;
+    private final Bitmap[] supplyImages = new Bitmap[5];
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Object stateLock = new Object();
@@ -49,12 +62,16 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         game = new GameState(new Random(), difficulty);
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inScaled = false;
-        background = BitmapFactory.decodeResource(getResources(), R.drawable.bg, options);
+        int backgroundId = "easy".equals(difficulty) ? R.drawable.bg2 : "hard".equals(difficulty) ? R.drawable.bg3 : R.drawable.bg;
+        background = BitmapFactory.decodeResource(getResources(), backgroundId, options);
         hero = BitmapFactory.decodeResource(getResources(), R.drawable.hero, options);
         mob = BitmapFactory.decodeResource(getResources(), R.drawable.mob, options);
         elite = BitmapFactory.decodeResource(getResources(), R.drawable.elite, options);
+        elitePlus = BitmapFactory.decodeResource(getResources(), R.drawable.eliteplus, options);
+        elitePro = BitmapFactory.decodeResource(getResources(), R.drawable.elitepro, options);
         boss = BitmapFactory.decodeResource(getResources(), R.drawable.boss, options);
-        supply = BitmapFactory.decodeResource(getResources(), R.drawable.prop_blood, options);
+        int[] supplyIds = {R.drawable.prop_blood, R.drawable.prop_bullet, R.drawable.prop_bulletplus, R.drawable.prop_bomb, R.drawable.prop_freeze};
+        for (int i = 0; i < supplyIds.length; i++) supplyImages[i] = BitmapFactory.decodeResource(getResources(), supplyIds[i], options);
         heroBullet = BitmapFactory.decodeResource(getResources(), R.drawable.bullet_hero, options);
         enemyBullet = BitmapFactory.decodeResource(getResources(), R.drawable.bullet_enemy, options);
         textPaint.setColor(Color.WHITE);
@@ -63,6 +80,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         getHolder().addCallback(this);
     }
 
+    // Surface 生命周期控制线程，销毁时等待绘制线程真正退出。
     @Override public void surfaceCreated(SurfaceHolder holder) {
         running = true;
         thread = new Thread(this, "game-loop");
@@ -84,6 +102,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         handler.removeCallbacksAndMessages(null);
     }
 
+    // 循环线程只更新和绘制；UI 操作通过 Handler 返回主线程。
     @Override public void run() {
         long previous = System.nanoTime();
         while (running) {
@@ -101,6 +120,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         }
     }
 
+    // 先映射逻辑坐标和背景，再更新状态、分发事件并绘制实体。
     private void drawFrame(Canvas canvas, float dt) {
         float width = canvas.getWidth(), height = canvas.getHeight();
         if (width <= 0 || height <= 0) return;
@@ -116,11 +136,15 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             if (online && lastScore != game.score) { lastScore = game.score; int score = game.score; handler.post(() -> scoreListener.onScore(score)); }
             if (game.hitEvent) { game.hitEvent = false; handler.post(audio::hit); }
             if (game.supplyEvent) { game.supplyEvent = false; handler.post(audio::supply); }
+            if (game.explosionEvent) { game.explosionEvent = false; handler.post(audio::explosion); }
             if (game.bossChanged) { game.bossChanged = false; boolean active = game.bossActive; handler.post(() -> audio.setBoss(active)); }
             if (game.gameOverEvent) { game.gameOverEvent = false; int score = game.score; handler.post(() -> listener.onGameOver(score)); }
-            for (GameState.Enemy e : game.enemies) drawSprite(canvas, e.boss ? boss : e.elite ? elite : mob, e.x, e.y, GameState.ENEMY_W, GameState.ENEMY_H);
+            for (GameState.Enemy e : game.enemies) {
+                Bitmap image = e.type == GameState.BOSS ? boss : e.type == GameState.PRO ? elitePro : e.type == GameState.PLUS ? elitePlus : e.type == GameState.ELITE ? elite : mob;
+                drawSprite(canvas, image, e.x, e.y, e.boss ? GameState.ENEMY_W * 2 : GameState.ENEMY_W, e.boss ? GameState.ENEMY_H * 2 : GameState.ENEMY_H);
+            }
             for (GameState.Bullet b : game.bullets) drawSprite(canvas, b.friendly ? heroBullet : enemyBullet, b.x, b.y, GameState.BULLET_W, GameState.BULLET_H);
-            for (GameState.Supply s : game.supplies) drawSprite(canvas, supply, s.x, s.y, 32, 32);
+            for (GameState.Supply s : game.supplies) drawSprite(canvas, supplyImages[s.type], s.x, s.y, 32, 32);
             if (!game.gameOver) drawSprite(canvas, hero, game.heroX, game.heroY, GameState.HERO_W, GameState.HERO_H);
             canvas.drawText("SCORE: " + game.score, 12, 32, textPaint);
             canvas.drawText("LIFE: " + game.hp, 12, 62, textPaint);
@@ -139,6 +163,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         canvas.drawBitmap(bitmap, null, new RectF(x - width / 2, y - height / 2, x + width / 2, y + height / 2), paint);
     }
 
+    // 将屏幕触摸映射回 GameState 的逻辑坐标，锁保护共享状态。
     @Override public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
